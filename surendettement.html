@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Équation du surendettement — simulateur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1B2D;
+    --navy-2:#16273F;
+    --ivory:#F7F4ED;
+    --ivory-dim:#EDE8DC;
+    --green:#1E5C4A;
+    --green-soft:#DCEBE4;
+    --terracotta:#A13D2E;
+    --terracotta-soft:#F3DFD9;
+    --gold:#C9A85C;
+    --slate:#5B6B7D;
+    --slate-deep:#33414F;
+    --line: rgba(255,255,255,0.10);
+    --line-soft: rgba(15,27,45,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--navy);
+    color:var(--ivory);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+    padding:48px 24px 80px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:28px;
+    margin-bottom:40px;
+  }
+  .masthead .eyebrow{
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:600;
+    margin:0 0 10px;
+  }
+  .masthead h1{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:38px;
+    margin:0;
+    letter-spacing:-0.01em;
+    max-width:620px;
+  }
+  .masthead .sub{
+    color:#9FB0C2;
+    font-size:14px;
+    max-width:300px;
+    text-align:right;
+  }
+
+  /* ---- Equation strip ---- */
+  .equation{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:clamp(15px,2.6vw,22px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+    color:#D7E0EA;
+    margin-bottom:6px;
+    padding:28px 16px;
+    background:var(--navy-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+  }
+  .equation .op{color:#5E7188;}
+  .equation .term{
+    padding:4px 10px;
+    border-radius:8px;
+    transition:background .25s, color .25s;
+  }
+  .equation .term.R{background:rgba(201,168,92,0.12); color:var(--gold);}
+  .equation .term.C{background:rgba(91,107,125,0.18); color:#C7D2DC;}
+  .equation .term.M{background:rgba(161,61,46,0.14); color:#E2A290;}
+  .equation .result{
+    font-weight:600;
+    padding:4px 12px;
+    border-radius:8px;
+    transition:background .3s,color .3s;
+  }
+  .equation .result.ok{background:var(--green); color:#EAF6F0;}
+  .equation .result.bad{background:var(--terracotta); color:#FBE9E4;}
+
+  .verdict-row{
+    text-align:center;
+    margin:18px 0 44px;
+    font-size:13px;
+    color:#8FA0B2;
+  }
+  .verdict-row strong{color:var(--ivory); font-weight:500;}
+
+  /* ---- Layout grid ---- */
+  .grid{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    gap:28px;
+  }
+  @media (max-width:840px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--ivory);
+    color:var(--slate-deep);
+    border-radius:16px;
+    padding:28px 26px;
+  }
+  .panel h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:18px;
+    margin:0 0 4px;
+    color:var(--navy);
+  }
+  .panel .h-note{
+    font-size:12.5px;
+    color:var(--slate);
+    margin:0 0 22px;
+  }
+
+  .control{margin-bottom:22px;}
+  .control:last-child{margin-bottom:0;}
+  .control-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:8px;
+  }
+  .control-top label{
+    font-size:13px;
+    font-weight:600;
+    color:var(--slate-deep);
+  }
+  .control-top .val{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    font-weight:600;
+    color:var(--navy);
+    background:var(--ivory-dim);
+    padding:2px 9px;
+    border-radius:6px;
+    min-width:64px;
+    text-align:center;
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:2px;
+    background:#D8D2C2;
+    outline:none;
+    margin:0;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px;height:18px;
+    border-radius:50%;
+    background:var(--navy);
+    border:3px solid var(--ivory);
+    box-shadow:0 0 0 1px var(--navy);
+    cursor:pointer;
+    margin-top:-1px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;
+    border-radius:50%;
+    background:var(--navy);
+    border:2px solid var(--ivory);
+    cursor:pointer;
+  }
+  .range-min-max{
+    display:flex;
+    justify-content:space-between;
+    font-size:10.5px;
+    color:#9A9483;
+    margin-top:4px;
+  }
+  .divider{
+    border:none;
+    border-top:1px solid var(--line-soft);
+    margin:24px 0;
+  }
+
+  .preset-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:6px;
+  }
+  .preset-btn{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:8px;
+    border:1px solid #D8D2C2;
+    background:transparent;
+    color:var(--slate-deep);
+    cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .preset-btn:hover{background:var(--ivory-dim);}
+  .preset-btn.active{
+    background:var(--navy);
+    border-color:var(--navy);
+    color:var(--ivory);
+  }
+
+  /* ---- Right column: result + chart ---- */
+  .result-card{
+    background:var(--ivory);
+    border-radius:16px;
+    padding:28px 26px;
+    margin-bottom:22px;
+    transition:background .3s;
+  }
+  .result-card.state-ok{background:var(--green-soft);}
+  .result-card.state-bad{background:var(--terracotta-soft);}
+
+  .result-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    padding:6px 12px;
+    border-radius:20px;
+  }
+  .badge.ok{background:var(--green); color:#EAF6F0;}
+  .badge.bad{background:var(--terracotta); color:#FBE9E4;}
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  .metrics{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:14px;
+  }
+  @media (max-width:520px){
+    .metrics{grid-template-columns:1fr 1fr;}
+  }
+  .metric{
+    background:rgba(255,255,255,0.55);
+    border-radius:12px;
+    padding:14px 14px 12px;
+  }
+  .metric .m-label{
+    font-size:11.5px;
+    color:var(--slate);
+    margin:0 0 6px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+  }
+  .metric .m-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:21px;
+    font-weight:600;
+    color:var(--navy);
+    margin:0;
+  }
+  .metric .m-value.neg{color:var(--terracotta);}
+  .metric .m-value.pos{color:var(--green);}
+
+  .chart-panel{
+    background:var(--ivory);
+    border-radius:16px;
+    padding:26px 26px 18px;
+  }
+  .chart-panel h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:17px;
+    margin:0 0 2px;
+    color:var(--navy);
+  }
+  .chart-panel .h-note{
+    font-size:12.5px;
+    color:var(--slate);
+    margin:0 0 18px;
+  }
+  .chart-wrap{position:relative;height:230px;}
+
+  .legend{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    margin-top:14px;
+    font-size:12px;
+    color:var(--slate-deep);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;margin-right:4px;}
+  .legend .sw{width:10px;height:10px;border-radius:3px;}
+
+  footer{
+    text-align:center;
+    color:#5E7188;
+    font-size:12px;
+    margin-top:44px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <p class="eyebrow">Mathématiques financières — cas pratique</p>
+      <h1>L'équation du surendettement</h1>
+    </div>
+    <p class="sub">Faites varier le capital, le taux et la durée : le reste à vivre se recalcule en direct.</p>
+  </div>
+
+  <div class="equation" id="equationStrip">
+    <span class="term R" id="eqR">R 1 800 &euro;</span>
+    <span class="op">&minus;</span>
+    <span class="term C" id="eqCfixes">C<sub>fixes</sub> 1 000 &euro;</span>
+    <span class="op">&minus;</span>
+    <span class="term M" id="eqM">M 1 177 &euro;</span>
+    <span class="op">=</span>
+    <span class="result bad" id="eqResult">&minus;377 &euro;</span>
+  </div>
+  <p class="verdict-row">Reste &agrave; vivre = Revenus &minus; Charges fixes &minus; Mensualit&eacute; du cr&eacute;dit. <strong id="verdictNote">Situation intenable : le reste &agrave; vivre est n&eacute;gatif.</strong></p>
+
+  <div class="grid">
+
+    <div class="panel">
+      <h2>Param&egrave;tres du pr&ecirc;t</h2>
+      <p class="h-note">D&eacute;placez les curseurs pour simuler une renégociation bancaire.</p>
+
+      <div class="control">
+        <div class="control-top">
+          <label for="capital">Capital restant d&ucirc; (C)</label>
+          <span class="val" id="capitalVal">25 000 &euro;</span>
+        </div>
+        <input type="range" id="capital" min="5000" max="60000" step="500" value="25000">
+        <div class="range-min-max"><span>5 000 &euro;</span><span>60 000 &euro;</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-top">
+          <label for="taux">Taux nominal annuel (r)</label>
+          <span class="val" id="tauxVal">12,0 %</span>
+        </div>
+        <input type="range" id="taux" min="0.5" max="20" step="0.1" value="12">
+        <div class="range-min-max"><span>0,5 %</span><span>20 %</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-top">
+          <label for="duree">Dur&eacute;e restante (n)</label>
+          <span class="val" id="dureeVal">24 mois</span>
+        </div>
+        <input type="range" id="duree" min="6" max="120" step="1" value="24">
+        <div class="range-min-max"><span>6 mois</span><span>120 mois</span></div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="control">
+        <div class="control-top">
+          <label for="revenus">Revenus mensuels (R)</label>
+          <span class="val" id="revenusVal">1 800 &euro;</span>
+        </div>
+        <input type="range" id="revenus" min="500" max="6000" step="50" value="1800">
+        <div class="range-min-max"><span>500 &euro;</span><span>6 000 &euro;</span></div>
+      </div>
+
+      <div class="control">
+        <div class="control-top">
+          <label for="charges">Charges fixes hors cr&eacute;dit</label>
+          <span class="val" id="chargesVal">1 000 &euro;</span>
+        </div>
+        <input type="range" id="charges" min="0" max="4000" step="50" value="1000">
+        <div class="range-min-max"><span>0 &euro;</span><span>4 000 &euro;</span></div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="control" style="margin-bottom:0;">
+        <div class="control-top">
+          <label>Sc&eacute;narios du document</label>
+        </div>
+        <div class="preset-row">
+          <button class="preset-btn" id="presetInit">Situation initiale</button>
+          <button class="preset-btn" id="presetA">Solution A</button>
+          <button class="preset-btn" id="presetB">Solution B</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="result-card state-bad" id="resultCard">
+        <div class="result-top">
+          <div>
+            <p style="margin:0 0 6px;font-size:12.5px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.05em;">Mensualit&eacute; recalcul&eacute;e</p>
+            <p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600;color:var(--navy);" id="bigMensualite">1 177 &euro;</p>
+          </div>
+          <span class="badge bad" id="statusBadge"><span class="dot"></span><span id="statusText">Intenable</span></span>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <p class="m-label">Reste &agrave; vivre</p>
+            <p class="m-value neg" id="metricRvivre">&minus;377 &euro;</p>
+          </div>
+          <div class="metric">
+            <p class="m-label">Co&ucirc;t total du cr&eacute;dit</p>
+            <p class="m-value" id="metricCout">3 248 &euro;</p>
+          </div>
+          <div class="metric">
+            <p class="m-label">Co&ucirc;t total des int&eacute;r&ecirc;ts</p>
+            <p class="m-value" id="metricInterets">3 248 &euro;</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <h2>Mensualit&eacute; selon la dur&eacute;e</h2>
+        <p class="h-note">&Agrave; taux et capital fix&eacute;s, l'allongement de la dur&eacute;e (n) est le levier le plus puissant pour faire baisser la mensualit&eacute;.</p>
+        <div class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="Courbe de la mensualité en fonction de la durée du prêt, avec un repère sur la durée actuellement sélectionnée"></canvas>
+        </div>
+        <div class="legend">
+          <span><span class="sw" style="background:#A13D2E;"></span>Mensualit&eacute; (M)</span>
+          <span><span class="sw" style="background:#C9A85C;"></span>Position actuelle</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Mod&egrave;le bas&eacute; sur la formule M = C &times; r<sub>m</sub> / (1 &minus; (1+r<sub>m</sub>)<sup>&minus;n</sup>), r<sub>m</sub> = taux annuel / 12.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const fmtEUR = (v) => Math.round(v).toLocaleString('fr-FR') + ' \u20ac';
+const fmtPct = (v) => v.toFixed(1).replace('.', ',') + ' %';
+
+function mensualite(C, rAnnuel, n) {
+  const rm = (rAnnuel / 100) / 12;
+  if (rm === 0) return C / n;
+  return C * rm / (1 - Math.pow(1 + rm, -n));
+}
+
+const els = {
+  capital: document.getElementById('capital'),
+  taux: document.getElementById('taux'),
+  duree: document.getElementById('duree'),
+  revenus: document.getElementById('revenus'),
+  charges: document.getElementById('charges'),
+  capitalVal: document.getElementById('capitalVal'),
+  tauxVal: document.getElementById('tauxVal'),
+  dureeVal: document.getElementById('dureeVal'),
+  revenusVal: document.getElementById('revenusVal'),
+  chargesVal: document.getElementById('chargesVal'),
+  eqR: document.getElementById('eqR'),
+  eqCfixes: document.getElementById('eqCfixes'),
+  eqM: document.getElementById('eqM'),
+  eqResult: document.getElementById('eqResult'),
+  verdictNote: document.getElementById('verdictNote'),
+  resultCard: document.getElementById('resultCard'),
+  statusBadge: document.getElementById('statusBadge'),
+  statusText: document.getElementById('statusText'),
+  bigMensualite: document.getElementById('bigMensualite'),
+  metricRvivre: document.getElementById('metricRvivre'),
+  metricCout: document.getElementById('metricCout'),
+  metricInterets: document.getElementById('metricInterets'),
+};
+
+let chart;
+
+function buildChart() {
+  const ctx = document.getElementById('chart');
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'Mensualité',
+          data: [],
+          borderColor: '#A13D2E',
+          backgroundColor: 'rgba(161,61,46,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0.25,
+          fill: true,
+        },
+        {
+          label: 'Position actuelle',
+          data: [],
+          borderColor: '#C9A85C',
+          backgroundColor: '#C9A85C',
+          pointRadius: 6,
+          pointHoverRadius: 7,
+          showLine: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          title: { display: true, text: 'Durée (mois)', color: '#5B6B7D', font: { size: 11 } },
+          ticks: { color: '#5B6B7D', font: { size: 10 }, maxRotation: 0, autoSkip: true },
+          grid: { color: 'rgba(91,107,125,0.12)' }
+        },
+        y: {
+          title: { display: true, text: 'Mensualité (€)', color: '#5B6B7D', font: { size: 11 } },
+          ticks: {
+            color: '#5B6B7D', font: { size: 10 },
+            callback: (v) => Math.round(v).toLocaleString('fr-FR')
+          },
+          grid: { color: 'rgba(91,107,125,0.12)' }
+        }
+      }
+    }
+  });
+}
+
+function updateChart(C, rAnnuel, nCurrent) {
+  const maxN = 144;
+  const labels = [];
+  const data = [];
+  for (let n = 6; n <= maxN; n += 6) {
+    labels.push(n);
+    data.push(mensualite(C, rAnnuel, n));
+  }
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = data;
+
+  const currentVal = mensualite(C, rAnnuel, nCurrent);
+  chart.data.datasets[1].data = labels.map(n => n === Math.round(nCurrent / 6) * 6 ? currentVal : null);
+
+  let closestIdx = 0, closestDiff = Infinity;
+  labels.forEach((n, i) => {
+    const diff = Math.abs(n - nCurrent);
+    if (diff < closestDiff) { closestDiff = diff; closestIdx = i; }
+  });
+  const pointData = new Array(labels.length).fill(null);
+  pointData[closestIdx] = data[closestIdx];
+  chart.data.datasets[1].data = pointData;
+
+  chart.update();
+}
+
+function update() {
+  const C = parseFloat(els.capital.value);
+  const rAnnuel = parseFloat(els.taux.value);
+  const n = parseInt(els.duree.value);
+  const R = parseFloat(els.revenus.value);
+  const charges = parseFloat(els.charges.value);
+
+  els.capitalVal.textContent = fmtEUR(C);
+  els.tauxVal.textContent = fmtPct(rAnnuel);
+  els.dureeVal.textContent = n + ' mois';
+  els.revenusVal.textContent = fmtEUR(R);
+  els.chargesVal.textContent = fmtEUR(charges);
+
+  const M = mensualite(C, rAnnuel, n);
+  const Rvivre = R - charges - M;
+  const coutTotal = M * n;
+  const interets = coutTotal - C;
+  const ok = Rvivre >= 0;
+
+  els.eqR.textContent = 'R ' + fmtEUR(R);
+  els.eqCfixes.innerHTML = 'C<sub>fixes</sub> ' + fmtEUR(charges);
+  els.eqM.textContent = 'M ' + fmtEUR(M);
+  els.eqResult.textContent = (Rvivre >= 0 ? '+' : '\u2212') + fmtEUR(Math.abs(Rvivre)).replace('-','');
+  els.eqResult.className = 'result ' + (ok ? 'ok' : 'bad');
+
+  els.verdictNote.textContent = ok
+    ? 'Situation soutenable : le reste à vivre est positif.'
+    : 'Situation intenable : le reste à vivre est négatif.';
+
+  els.resultCard.className = 'result-card ' + (ok ? 'state-ok' : 'state-bad');
+  els.statusBadge.className = 'badge ' + (ok ? 'ok' : 'bad');
+  els.statusText.textContent = ok ? 'Soutenable' : 'Intenable';
+  els.bigMensualite.textContent = fmtEUR(M);
+  els.metricRvivre.textContent = (Rvivre >= 0 ? '+' : '\u2212') + fmtEUR(Math.abs(Rvivre)).replace('-','');
+  els.metricRvivre.className = 'm-value ' + (ok ? 'pos' : 'neg');
+  els.metricCout.textContent = fmtEUR(coutTotal);
+  els.metricInterets.textContent = fmtEUR(interets);
+
+  updateChart(C, rAnnuel, n);
+  clearPresetActive();
+}
+
+function clearPresetActive() {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+}
+
+function applyPreset(values, btn) {
+  els.capital.value = values.C;
+  els.taux.value = values.r;
+  els.duree.value = values.n;
+  els.revenus.value = values.R;
+  els.charges.value = values.charges;
+  update();
+  clearPresetActive();
+  btn.classList.add('active');
+}
+
+[els.capital, els.taux, els.duree, els.revenus, els.charges].forEach(el => {
+  el.addEventListener('input', update);
+});
+
+document.getElementById('presetInit').addEventListener('click', function() {
+  applyPreset({ C: 25000, r: 12, n: 24, R: 1800, charges: 1000 }, this);
+});
+document.getElementById('presetA').addEventListener('click', function() {
+  applyPreset({ C: 25000, r: 2, n: 24, R: 1800, charges: 1000 }, this);
+});
+document.getElementById('presetB').addEventListener('click', function() {
+  applyPreset({ C: 25000, r: 2, n: 84, R: 1800, charges: 1000 }, this);
+});
+
+buildChart();
+update();
+</script>
+</body>
+</html>
